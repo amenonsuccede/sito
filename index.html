@@ -148,6 +148,17 @@ p{margin:0 0 1rem}
 @media (min-width:48rem){.chi{grid-template-columns:14rem minmax(0,var(--misura));column-gap:clamp(2rem,5vw,4rem);align-items:start}.ritratto{width:100%;margin-top:.4rem}}
 h3{font-family:"Inter Display","Inter",sans-serif;font-weight:700;font-size:1.4rem;letter-spacing:-.01em;line-height:1.2;margin:2.25rem 0 .75rem}
 
+/* avviso copia */
+.avviso{position:fixed;left:50%;bottom:1.25rem;transform:translate(-50%,1rem);opacity:0;pointer-events:none;
+  background:var(--inchiostro);color:var(--carta);padding:.9rem 1.25rem;border-radius:4px;
+  font-size:1rem;line-height:1.45;max-width:min(30rem,calc(100vw - 2rem));box-shadow:0 6px 24px rgba(21,22,26,.25);
+  transition:opacity .2s,transform .2s;z-index:20}
+.avviso.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.avviso strong{font-weight:600}
+.avviso a{color:var(--carta);display:inline-block;margin-top:.35rem}
+.avviso a:hover{color:#F08A7C}
+@media (prefers-reduced-motion:reduce){.avviso{transition:none}}
+
 .contatti dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:.6rem 1.5rem}
 .contatti dt{color:var(--grafite)}
 .contatti dd{margin:0;font-weight:600}
@@ -262,5 +273,40 @@ footer p{margin:0}
 </footer>
 
 </div>
+<div class="avviso" id="avviso" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  /* Sul computer: un clic sull'indirizzo lo copia. Sul telefono resta il link normale, che apre l'app di posta. */
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+  var box=document.getElementById('avviso'), timer;
+  function copia(testo){
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(testo);
+    return new Promise(function(ok,ko){
+      var ta=document.createElement('textarea'); ta.value=testo; ta.setAttribute('readonly','');
+      ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy') ? ok() : ko(); }catch(e){ ko(e); } document.body.removeChild(ta);
+    });
+  }
+  function mostra(html){
+    box.innerHTML=html; box.classList.add('on'); clearTimeout(timer);
+    timer=setTimeout(function(){ box.classList.remove('on'); },7000);
+  }
+  document.querySelectorAll('a[href^="mailto:"]').forEach(function(a){
+    a.addEventListener('click',function(ev){
+      var href=a.getAttribute('href'), indirizzo=href.slice(7).split('?')[0];
+      var oggetto=(href.split('subject=')[1]||''); oggetto=oggetto?decodeURIComponent(oggetto.split('&')[0]):'';
+      ev.preventDefault();
+      var nota=oggetto?' Come oggetto: «'+oggetto+'».':'';
+      var apri='<a href="'+href+'">Oppure apri il programma di posta</a>';
+      copia(indirizzo).then(function(){
+        mostra('<strong>Indirizzo copiato:</strong> '+indirizzo+'. Incollatelo nella vostra posta.'+nota+'<br>'+apri);
+      },function(){
+        mostra('Scriveteci a <strong>'+indirizzo+'</strong>.'+nota+'<br>'+apri);
+      });
+    });
+  });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') box.classList.remove('on'); });
+})();
+</script>
 </body>
 </html>
